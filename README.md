@@ -1,0 +1,65 @@
+# Aeroify Android
+
+**Piloto v0.1.0 · API 27+ (Android 8.1 o posterior).**
+
+Aeroify es una interfaz Android independiente para controlar las sesiones multimedia que exponen reproductores oficiales instalados en el dispositivo. No modifica las aplicaciones de origen, no solicita sus contraseñas, no distribuye música ni elimina anuncios, licencias o restricciones de suscripción. No requiere root.
+
+## Qué incluye esta versión
+
+- Conexión a sesiones multimedia de Android con permiso explícito del usuario.
+- Selección automática o manual de sesión, visualización de título, artista y portada cuando se expongan en la sesión.
+- Reproducir, pausar, avanzar, retroceder y buscar posición si el reproductor anuncia que admite el control correspondiente.
+- Lanzamiento de las aplicaciones oficiales de Spotify, YouTube Music, Apple Music, Deezer, TIDAL y Amazon Music (deben estar instaladas). Búsqueda directa únicamente en sesiones que anuncien soporte; en otro caso se abre la aplicación.
+- **Studio:** fondos de la galería, cinco colores editables, oscurecimiento, opacidad, esquinas redondeadas y marco neón.
+- Temas iniciales Aero Lagoona Aqua, Aero Lagoona Lima, Midnight y Sunset. El paisaje Aero Lagoona está integrado en la app.
+- **Temas:** consulta del manifiesto público de spicetify/spicetify-themes, selección de variantes, importación de paletas INI o variables CSS `--spice-*` y exportación INI.
+- Importa colores, no interfaces completas: CSS de escritorio, scripts, fuentes y extensiones no se ejecutan. Exporta solo colores, no fotografías ni parámetros del Studio.
+
+Aeroify no está afiliado a los proveedores mencionados ni a Spicetify. Su código fuente es MIT; las marcas y el catálogo pertenecen a sus respectivos titulares.
+
+## Instalar el APK de prueba
+
+1. Abre GitHub → Actions → Android pilot APK → ejecución completada.
+2. Descarga el artefacto `Aeroify-0.1.0-test-APK`, extrae el APK e instálalo.
+3. Conserva las aplicaciones musicales oficiales. Abre Aeroify, toca **Conectar reproductores** y lee el aviso. Otorga acceso a notificaciones únicamente si aceptas ese permiso.
+4. Abre tu aplicación de música, reproduce una canción y vuelve a Aeroify. Selecciona la sesión si hay varias.
+5. Prueba los controles, ve a Studio y elige una imagen o personaliza el tema. En Temas puedes importar una paleta.
+
+El APK de depuración es para pruebas, no para publicar en Google Play. Cada compilación de CI puede usar una nueva firma de depuración, por lo que una actualización podría requerir desinstalar la anterior. Para distribución estable, usar una clave de publicación propia y conservarla fuera de GitHub.
+
+## Compilación
+
+JDK 17, Android SDK 35 y Gradle 8.9 (Android Gradle Plugin 8.7.3).
+
+```bash
+gradle :app:assembleDebug
+```
+
+Hay un flujo de GitHub Actions listo para compilar y verificar la firma del APK. No requiere claves de Spotify. El proyecto usa vistas Android estándar y Java, sin SDK de streaming, dependencias de terceros en tiempo de ejecución ni servicios backend propios.
+
+## Pruebas
+
+Prueba del motor de colores:
+```bash
+mkdir -p /tmp/aeroify-tests
+javac -d /tmp/aeroify-tests app/src/main/java/com/systechno/aeroify/ThemeEngine.java tests/ThemeEngineTest.java
+java -cp /tmp/aeroify-tests com.systechno.aeroify.ThemeEngineTest
+```
+
+Ver `TESTING.md` para las pruebas de dispositivo pendientes.
+
+## Privacidad
+
+El permiso de acceso a notificaciones permite al sistema exponer sesiones multimedia a Aeroify. No se inspecciona, registra ni transmite el contenido de las notificaciones. Los metadatos de la sesión se utilizan solo para representar el reproductor. Los colores, selección de sesión y fondos se guardan localmente en el dispositivo. Se hacen peticiones HTTPS a raw.githubusercontent.com únicamente cuando se elige explícitamente consultar el catálogo o importar una paleta remota. Revoca el acceso a notificaciones desde los ajustes de Android cuando quieras. No hay cuentas, anuncios, analítica ni servicios de seguimiento propios en el piloto.
+
+## Roadmap
+
+- Validar sesiones oficiales en Android 13 (Redmi Note 13), incluyendo pausa, reanudación y pérdida de sesión.
+- Mejorar accesibilidad y soporte de tamaños de pantalla, optimizar editor visual y previsualizaciones.
+- Formato de tema completo con fondo opcional, autor, licencia, validación y exportación.
+- Marketplace comunitario propio con manifiesto público y criterios de seguridad (sin código ejecutable).
+- Versiones firmadas y reproducibles.
+
+## English
+
+Aeroify is an independent Android media-session controller and theming studio, free and open source. It is not a Spotify patch or a streaming service. Try it with an official media application playing on the same phone. The pilot supports local background images, built-in themes, a Spicetify palette importer and basic transport commands, subject to the capabilities of each exposed media session.
