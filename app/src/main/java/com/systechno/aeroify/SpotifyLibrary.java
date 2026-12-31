@@ -18,11 +18,14 @@ import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Read-only optional Spotify library. Audio is never requested. */
+/** Optional Spotify metadata and user-approved remote control. Never streams audio. */
 final class SpotifyLibrary {
     static final String REDIRECT="com.systechno.aeroify://spotify-auth/callback";
     static final String DASHBOARD="https://developer.spotify.com/dashboard";
     private static final String TOKEN_URL="https://accounts.spotify.com/api/token";
+    private static final String PLAY_SCOPE="user-modify-playback-state";
+    static final String[] SEARCH_NAMES={"Canciones","Álbumes","Artistas","Playlists","Podcasts"};
+    static final String[] SEARCH_TYPES={"track","album","artist","playlist","show"};
     private static final String SCOPE="playlist-read-private playlist-read-collaborative user-library-read user-follow-read";
     private static final String KEY="aeroify.spotify.library.v1";
     static final String[] CATEGORIES={"Playlists","Me gusta","Álbumes","Artistas","Podcasts"};
@@ -34,6 +37,7 @@ final class SpotifyLibrary {
     SpotifyLibrary(Context c){prefs=c.getApplicationContext().getSharedPreferences("spotify_library",Context.MODE_PRIVATE);}
     String clientId(){return prefs.getString("client_id","");}
     boolean connected(){return !prefs.getString("refresh","").isEmpty();}
+    boolean canControl(){return connected()&&prefs.getBoolean("control",false);}
     static boolean validClientId(String s){return s!=null&&s.matches("[a-fA-F0-9]{32}");}
     static boolean isCallback(Uri u){return u!=null&&"com.systechno.aeroify".equals(u.getScheme())&&"spotify-auth".equals(u.getHost())&&"/callback".equals(u.getPath())&&u.getPort()==-1;}
     String first(int category){return "https://api.spotify.com"+ENDPOINTS[category];}
@@ -56,14 +60,14 @@ final class SpotifyLibrary {
         Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(a[0],Base64.NO_WRAP)));
         return new String(c.doFinal(Base64.decode(a[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);
     }
-    Uri begin(String id)throws Exception {
+    Uri begin(String id,boolean control)throws Exception {
         if(!validClientId(id))throw new IOException("El Client ID debe tener 32 caracteres hexadecimales.");
         String v=random(), state=random();
-        JSONObject pending=new JSONObject().put("verifier",v).put("state",state).put("id",id).put("time",System.currentTimeMillis());
+        JSONObject pending=new JSONObject().put("verifier",v).put("state",state).put("id",id).put("time",System.currentTimeMillis()).put("control",control);
         if(!prefs.edit().putString("pending",seal(pending.toString())).commit())throw new IOException("No se pudo guardar la solicitud de conexión.");
         return Uri.parse("https://accounts.spotify.com/authorize").buildUpon()
             .appendQueryParameter("client_id",id).appendQueryParameter("response_type","code")
-            .appendQueryParameter("redirect_uri",REDIRECT).appendQueryParameter("scope",SCOPE)
+            .appendQueryParameter("redirect_uri",REDIRECT).appendQueryParameter("scope",control?SCOPE+" "+PLAY_SCOPE:SCOPE)
             .appendQueryParameter("state",state).appendQueryParameter("code_challenge_method","S256")
             .appendQueryParameter("code_challenge",challenge(v)).build();
     }
@@ -82,10 +86,10 @@ final class SpotifyLibrary {
         String refresh=response.optString("refresh_token","");
         if(refresh.isEmpty())throw new IOException("Spotify no devolvió una sesión renovable.");
         String newToken=response.getString("access_token");
-        if(!prefs.edit().putString("client_id",id).putString("refresh",seal(refresh)).commit())throw new IOException("No se pudo guardar la conexión.");
+        if(!prefs.edit().putString("client_id",id).putString("refresh",seal(refresh)).putBoolean("control",p.optBoolean("control")&&Arrays.asList(response.optString("scope","").split(" ")).contains(PLAY_SCOPE)).commit())throw new IOException("No se pudo guardar la conexión.");
         access=newToken;expiry=System.currentTimeMillis()+1000L*response.optInt("expires_in",3600);
     }
-    void disconnect(){access="";expiry=0;blockedUntil=0;prefs.edit().remove("refresh").remove("pending").commit();}
+    void disconnect(){access="";expiry=0;blockedUntil=0;prefs.edit().remove("refresh").remove("pending").remove("control").commit();}
     private String accessToken(boolean force)throws Exception {
         if(!force&&!access.isEmpty()&&expiry-System.currentTimeMillis()>60000)return access;
         String encrypted=prefs.getString("refresh","");
@@ -96,6 +100,7 @@ final class SpotifyLibrary {
         try{response=token(form("grant_type","refresh_token","refresh_token",refresh,"client_id",clientId()));}
         catch(HttpFailure e){if(e.status==400||e.status==401){disconnect();throw new IOException("La sesión caducó. Vincula tu cuenta de nuevo.");}throw e;}
         String next=response.optString("refresh_token","");
+        if(response.has("scope")&&!Arrays.asList(response.optString("scope").split(" ")).contains(PLAY_SCOPE))prefs.edit().putBoolean("control",false).apply();
         if(!next.isEmpty()&&!prefs.edit().putString("refresh",seal(next)).commit())throw new IOException("No se pudo renovar la sesión.");
         access=response.getString("access_token");expiry=System.currentTimeMillis()+1000L*response.optInt("expires_in",3600);
         return access;
@@ -121,9 +126,14 @@ final class SpotifyLibrary {
             return new JSONObject(new String(bytes(c.getInputStream(),2*1024*1024),StandardCharsets.UTF_8));
         }finally{c.disconnect();}
     }
+    private static boolean validId(String id){return id!=null&&id.matches("[A-Za-z0-9]{22}");}
     private static boolean apiUrl(String raw){
-        try{URI u=new URI(raw);return "https".equals(u.getScheme())&&"api.spotify.com".equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null&&u.getFragment()==null&&Arrays.asList("/v1/me/playlists","/v1/me/tracks","/v1/me/albums","/v1/me/following","/v1/me/shows").contains(u.getPath());}catch(Exception e){return false;}
+        try{URI u=new URI(raw);if(!"https".equals(u.getScheme())||!"api.spotify.com".equals(u.getHost())||u.getPort()!=-1||u.getUserInfo()!=null||u.getFragment()!=null)return false;
+            String path=u.getPath();return Arrays.asList("/v1/me/playlists","/v1/me/tracks","/v1/me/albums","/v1/me/following","/v1/me/shows","/v1/search").contains(path)
+            ||path.matches("/v1/playlists/[A-Za-z0-9]{22}/items")||path.matches("/v1/albums/[A-Za-z0-9]{22}/tracks");
+        }catch(Exception e){return false;}
     }
+    private static String nextFor(String raw,String path){try{return apiUrl(raw)&&new URI(raw).getPath().equals(path)?raw:"";}catch(Exception e){return "";}}
     static final class Item {
         final String title,detail,type,id,link,image;
         Item(String t,String d,String k,String i,String l,String img){title=t;detail=d;type=k;id=i;link=l;image=img;}
@@ -132,31 +142,86 @@ final class SpotifyLibrary {
         final List<Item> items;final String next;final int total;
         Page(List<Item> i,String n,int t){items=Collections.unmodifiableList(i);next=n;total=t;}
     }
-    Page fetch(int category,String raw)throws Exception {
-        if(!apiUrl(raw))throw new IOException("Página de biblioteca no válida.");
+    private JSONObject get(String raw)throws Exception{
+        if(!apiUrl(raw))throw new IOException("Consulta de Spotify no válida.");
         if(System.currentTimeMillis()<blockedUntil)throw new IOException("Spotify pidió esperar. Intenta más tarde.");
-        JSONObject response;
-        try{try{response=request(raw,null,accessToken(false));}
-            catch(HttpFailure e){if(e.status!=401)throw e;response=request(raw,null,accessToken(true));}}
+        try{try{return request(raw,null,accessToken(false));}
+            catch(HttpFailure e){if(e.status!=401)throw e;return request(raw,null,accessToken(true));}}
         catch(HttpFailure e){if(e.status==429)blockedUntil=System.currentTimeMillis()+e.retryMs;throw e;}
-        return parse(category,response);
+    }
+    Page fetch(int category,String raw)throws Exception {return parse(category,get(raw));}
+    Page search(int category,String query,int offset)throws Exception{
+        if(category<0||category>=SEARCH_TYPES.length||query==null||query.trim().isEmpty()||query.length()>200||offset<0||offset>900)throw new IOException("Búsqueda no válida.");
+        String type=SEARCH_TYPES[category];
+        String raw="https://api.spotify.com/v1/search?type="+type+"&q="+URLEncoder.encode(query.trim(),"UTF-8")+"&limit=10&offset="+offset;
+        return parseSearch(type,get(raw));
+    }
+    static Page parseSearch(String type,JSONObject response)throws JSONException{
+        JSONObject box=response.optJSONObject(type+"s");if(box==null)throw new JSONException("Resultados no disponibles");
+        return parseItems(box,type,false,"","/v1/search",10);
+    }
+    String detailFirst(Item i)throws IOException{
+        if(i==null||!validId(i.id))throw new IOException("Contenido no válido.");
+        if("playlist".equals(i.type))return "https://api.spotify.com/v1/playlists/"+i.id+"/items?limit=20";
+        if("album".equals(i.type))return "https://api.spotify.com/v1/albums/"+i.id+"/tracks?limit=20";
+        throw new IOException("Contenido no disponible para vista interna.");
+    }
+    Page detail(Item i,String raw)throws Exception{
+        String expected=new URI(detailFirst(i)).getPath();
+        if(!apiUrl(raw)||!expected.equals(new URI(raw).getPath()))throw new IOException("Página no válida.");
+        return parseDetail(i,get(raw),expected);
+    }
+    static Page parseDetail(Item parent,JSONObject box,String path)throws JSONException{
+        return parseItems(box,"track","playlist".equals(parent.type),parent.image,path,20);
     }
     static Page parse(int cat,JSONObject response)throws JSONException {
         JSONObject box=cat==3?response.getJSONObject("artists"):response;
+        String kind=cat==0?"playlist":cat==1?"track":cat==2?"album":cat==3?"artist":"show";
+        String path=ENDPOINTS[cat].split("\\?",2)[0];
+        return parseItems(box,kind,cat==1||cat==2||cat==4,"",path,20);
+    }
+    private static Page parseItems(JSONObject box,String kind,boolean wrapped,String fallback,String path,int limit)throws JSONException{
         JSONArray data=box.optJSONArray("items");if(data==null)throw new JSONException("items");
         ArrayList<Item> result=new ArrayList<>();
-        for(int i=0;i<Math.min(20,data.length());i++){
-            JSONObject obj=data.optJSONObject(i);if(obj==null)continue;
-            JSONObject x=cat==1?obj.optJSONObject("track"):cat==2?obj.optJSONObject("album"):cat==4?obj.optJSONObject("show"):obj;
-            if(x==null)continue;
-            String name=x.optString("name",""),id=x.optString("id",""),kind=cat==0?"playlist":cat==1?"track":cat==2?"album":cat==3?"artist":"show";
-            if(name.isEmpty()||!id.matches("[A-Za-z0-9]{22}"))continue;
-            String detail=cat==0?owner(x):cat==3?"Artista":cat==4?x.optString("publisher","Podcast"):artists(x);
-            JSONObject imageSource=cat==1?x.optJSONObject("album"):x;
-            String link="https://open.spotify.com/"+kind+"/"+id;
-            result.add(new Item(name,detail,kind,id,link,image(imageSource)));
+        for(int n=0;n<Math.min(limit,data.length());n++){
+            JSONObject obj=data.optJSONObject(n);if(obj==null||obj.optBoolean("is_local",false))continue;
+            JSONObject x=obj;
+            if(wrapped){x=obj.optJSONObject("item");if(x==null)x=obj.optJSONObject(kind);if(x==null)continue;}
+            if(x.optBoolean("is_local",false))continue;
+            String type=x.optString("type",kind);
+            if(!Arrays.asList("track","album","playlist","artist","show","episode").contains(type))continue;
+            String name=x.optString("name",""),id=x.optString("id","");if(name.isEmpty()||!validId(id))continue;
+            String detail=type.equals("playlist")?owner(x):type.equals("artist")?"Artista":type.equals("show")?x.optString("publisher","Podcast"):type.equals("episode")?"Episodio":artists(x);
+            if(detail.isEmpty())detail=type.equals("album")?"Álbum":"Canción";
+            String art=image(type.equals("track")?x.optJSONObject("album"):x);
+            if(art.isEmpty())art=fallback;
+            result.add(new Item(name,detail,type,id,"https://open.spotify.com/"+type+"/"+id,art));
         }
-        String next=box.optString("next","");return new Page(result,apiUrl(next)?next:"",box.optInt("total",-1));
+        return new Page(result,nextFor(box.optString("next",""),path),box.optInt("total",-1));
+    }
+    static JSONObject playbackBody(Item item)throws Exception{
+        if(item==null||!validId(item.id))throw new IOException("Contenido no válido.");
+        String uri="spotify:"+item.type+":"+item.id;
+        if("track".equals(item.type))return new JSONObject().put("uris",new JSONArray().put(uri));
+        if("album".equals(item.type)||"playlist".equals(item.type))return new JSONObject().put("context_uri",uri);
+        throw new IOException("Abre este contenido en Spotify.");
+    }
+    void play(Item item)throws Exception{
+        if(!canControl())throw new IOException("Autoriza el control Premium desde Conexiones.");
+        if(System.currentTimeMillis()<blockedUntil)throw new IOException("Spotify pidió esperar. Intenta más tarde.");
+        String payload=playbackBody(item).toString();
+        try{try{sendPlay(payload,accessToken(false));}catch(HttpFailure e){if(e.status!=401)throw e;sendPlay(payload,accessToken(true));}}
+        catch(HttpFailure e){if(e.status==429)blockedUntil=System.currentTimeMillis()+e.retryMs;throw e;}
+    }
+    private void sendPlay(String payload,String token)throws Exception{
+        HttpsURLConnection c=(HttpsURLConnection)new URL("https://api.spotify.com/v1/me/player/play").openConnection();
+        c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestMethod("PUT");c.setDoOutput(true);
+        c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");
+        try{try(OutputStream o=c.getOutputStream()){o.write(payload.getBytes(StandardCharsets.UTF_8));}
+            int status=c.getResponseCode();if(status==204||status==200)return;
+            long retry=30000;try{retry=Math.min(86400000L,Math.max(1000L,Long.parseLong(c.getHeaderField("Retry-After"))*1000));}catch(Exception ignored){}
+            throw new HttpFailure(status,retry,status==404?"No hay un dispositivo Spotify Connect activo. Abre Spotify primero.":status==403?"Spotify no permite este control para tu cuenta o dispositivo. Requiere Premium y autorización.":status==429?"Límite de solicitudes. Intenta más tarde.":"Spotify no aceptó la reproducción ("+status+").");
+        }finally{c.disconnect();}
     }
     private static String owner(JSONObject x){JSONObject o=x.optJSONObject("owner");return o==null?"Playlist":o.optString("display_name","Playlist");}
     private static String artists(JSONObject x){JSONArray a=x.optJSONArray("artists");ArrayList<String> out=new ArrayList<>();if(a!=null)for(int n=0;n<Math.min(5,a.length());n++){JSONObject i=a.optJSONObject(n);if(i!=null&&!i.optString("name").isEmpty())out.add(i.optString("name"));}return String.join(", ",out);}

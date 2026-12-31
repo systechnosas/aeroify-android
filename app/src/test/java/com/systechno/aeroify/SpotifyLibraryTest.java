@@ -32,4 +32,40 @@ public class SpotifyLibraryTest {
         assertEquals(0,SpotifyLibrary.parse(0,page(new JSONObject().put("id","bad").put("name","bad"),"")).items.size());
         assertTrue(SpotifyLibrary.validClientId("0123456789abcdef0123456789abcdef"));assertFalse(SpotifyLibrary.validClientId("secret"));
     }
+
+    @Test public void searchUsesTypedResultsAndRejectsForeignPagination() throws Exception {
+        JSONObject tracks=page(item("Search result").put("type","track"),"https://api.spotify.com/v1/search?type=track&offset=10");
+        SpotifyLibrary.Page result=SpotifyLibrary.parseSearch("track",new JSONObject().put("tracks",tracks));
+        assertEquals("Search result",result.items.get(0).title);assertTrue(result.next.contains("offset=10"));
+        assertEquals("",SpotifyLibrary.parseSearch("album",new JSONObject().put("albums",page(item("Album"),"https://api.spotify.com/v1/me/tracks"))).next);
+    }
+    @Test public void playlistItemsSupportCurrentAndLegacyWrapper() throws Exception {
+        SpotifyLibrary.Item playlist=new SpotifyLibrary.Item("List","Owner","playlist",ID,"https://open.spotify.com/playlist/"+ID,"");
+        JSONArray items=new JSONArray().put(new JSONObject().put("item",item("Current").put("type","track")))
+            .put(new JSONObject().put("track",item("Legacy").put("type","track")))
+            .put(new JSONObject().put("is_local",true).put("item",item("Local")))
+            .put(new JSONObject().put("item",item("Podcast episode").put("type","episode")));
+        String path="/v1/playlists/"+ID+"/items";
+        SpotifyLibrary.Page r=SpotifyLibrary.parseDetail(playlist,new JSONObject().put("items",items).put("next","https://api.spotify.com"+path+"?offset=20"),path);
+        assertEquals(3,r.items.size());assertEquals("Current",r.items.get(0).title);assertEquals("episode",r.items.get(2).type);assertTrue(r.next.endsWith("offset=20"));
+    }
+    @Test public void albumDetailUsesCoverIfTrackHasNone() throws Exception {
+        SpotifyLibrary.Item album=new SpotifyLibrary.Item("Album","Artist","album",ID,"https://open.spotify.com/album/"+ID,"https://i.scdn.co/image/fixture");
+        String path="/v1/albums/"+ID+"/tracks";
+        SpotifyLibrary.Page r=SpotifyLibrary.parseDetail(album,page(item("Track"),"https://attack.invalid"+path),path);
+        assertEquals(album.image,r.items.get(0).image);assertEquals("",r.next);
+    }
+    @Test public void explicitPlaybackBodyOnlyContainsOfficialUris() throws Exception {
+        SpotifyLibrary.Item track=new SpotifyLibrary.Item("Track","Artist","track",ID,"","");
+        assertEquals("spotify:track:"+ID,SpotifyLibrary.playbackBody(track).getJSONArray("uris").getString(0));
+        SpotifyLibrary.Item album=new SpotifyLibrary.Item("Album","Artist","album",ID,"","");
+        assertEquals("spotify:album:"+ID,SpotifyLibrary.playbackBody(album).getString("context_uri"));
+        try{SpotifyLibrary.playbackBody(new SpotifyLibrary.Item("Invalid","","artist",ID,"",""));fail("must reject artist control");}catch(java.io.IOException expected){}
+        try{SpotifyLibrary.playbackBody(new SpotifyLibrary.Item("Invalid","","track","invalid","",""));fail("must reject invalid track");}catch(java.io.IOException expected){}
+    }
+    @Test public void savedLibraryAcceptsItemWrapperAndValidPagination() throws Exception{
+        JSONObject result=page(new JSONObject().put("item",item("Song").put("type","track")),"https://api.spotify.com/v1/me/tracks?offset=20");
+        assertEquals("Song",SpotifyLibrary.parse(1,result).items.get(0).title);
+        assertTrue(SpotifyLibrary.parse(1,result).next.endsWith("offset=20"));
+    }
 }

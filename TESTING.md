@@ -27,7 +27,7 @@
 ## Out of scope for 0.1
 Full catalog browser, altering the official app UI, standalone streaming or downloads, direct third-party extension execution, complete theme ZIP export, Play Store release.
 
-## v0.2.0 · Biblioteca de Spotify (prueba manual pendiente)
+## v0.3.0 · Biblioteca de Spotify (prueba manual pendiente)
 
 - [ ] Abrir Biblioteca sin cuenta vinculada y comprobar que reproductor y Studio siguen disponibles.
 - [ ] Registrar la URI de redirección exacta y autorizar la cuenta de pruebas previamente admitida por Spotify.
@@ -37,3 +37,13 @@ Full catalog browser, altering the official app UI, standalone streaming or down
 - [ ] Desvincular y comprobar que se borra la sesión local; la biblioteca de Spotify no debe cambiar.
 - [ ] Probar las muestras de color, deslizadores RGB, vista previa, pegar paletas y URL con teclado.
 - [ ] Confirmar instalación en Redmi Note 13; el APK de depuración puede requerir reinstalar Aeroify si su firma cambió.
+
+## Pruebas adicionales de v0.3.0 en teléfono (pendientes hasta instalar)
+- [ ] Abrir Inicio sin cuenta; verificar que no hay datos ficticios y que se puede usar Studio.
+- [ ] Vincular cuenta de prueba: comprobar playlists, guardadas y álbumes con las portadas y paginación reales.
+- [ ] Buscar por canción, álbum, artista, playlist y podcast; probar consulta sin coincidencias, desconexión y volver a buscar.
+- [ ] Abrir una playlist o álbum accesible; navegar por canciones, abrir enlaces y volver conservando la pantalla padre. Probar una playlist no accesible.
+- [ ] Confirmar que el minirreproductor mantiene título, portada y progreso durante navegación, y que tocarlo abre los controles completos.
+- [ ] Cambiar de tema y fondo en Studio; comprobar continuidad visual en todas las pantallas y que las preferencias sobreviven al cierre.
+- [ ] Con cuenta Premium autorizada, iniciar explícitamente una canción o álbum en un dispositivo Spotify Connect activo. Probar ausencia de dispositivo, cuenta gratuita y revocación. No debe arrancar nada automáticamente.
+- [ ] Sin autorización Premium, verificar que el usuario puede abrir Spotify sin solicitar credenciales en Aeroify.

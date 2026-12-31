@@ -1,6 +1,6 @@
 # Aeroify Android
 
-**Piloto v0.2.0 · API 27+ (Android 8.1 o posterior).**
+**Piloto v0.3.0 · API 27+ (Android 8.1 o posterior).**
 
 Aeroify es una interfaz Android independiente para controlar las sesiones multimedia que exponen reproductores oficiales instalados en el dispositivo. No modifica las aplicaciones de origen, no solicita sus contraseñas, no distribuye música ni elimina anuncios, licencias o restricciones de suscripción. No requiere root.
 
@@ -17,13 +17,19 @@ Aeroify es una interfaz Android independiente para controlar las sesiones multim
 
 Aeroify no está afiliado a los proveedores mencionados ni a Spicetify. Su código fuente es MIT; las marcas y el catálogo pertenecen a sus respectivos titulares.
 
-## Biblioteca personal opcional (v0.2.0)
+## Espacio musical personalizado (v0.3.0)
 
-Vista propia de Aeroify: playlists, guardados, álbumes, artistas seguidos y podcasts; mosaico o lista, filtro de la página actual, paginación y enlaces a Spotify. No reproduce ni descarga audio desde la Web API. La biblioteca oficial no se modifica.
+La interfaz original de Aeroify tiene un inicio con playlists, canciones guardadas y álbumes vinculados, navegación inferior, minirreproductor persistente y vista completa al tocar la portada o el título. Studio, Temas, Inicio, Buscar, Biblioteca y los detalles comparten el fondo, los colores y el marco neón seleccionados. La búsqueda usa Spotify Search con paginación por tipos. Las playlists accesibles y los álbumes tienen una vista de canciones, con enlaces a Spotify. No se reproduce ni descarga audio dentro de Aeroify, no se copian las interfaces oficiales ni se modifica el APK de Spotify.
+
+En Conexiones, el permiso de control Spotify Connect es **opcional**. Si el usuario lo autoriza (user-modify-playback-state) y cuenta con Spotify Premium y un dispositivo activo, un toque explícito puede solicitar a Spotify el inicio de una canción o contexto de playlist/álbum. Sin este permiso, Premium o dispositivo disponible, los elementos pueden abrirse en Spotify. El minirreproductor usa las sesiones de Android con el consentimiento independiente del usuario. El catálogo, la disponibilidad y los límites de autorización dependen de Spotify.
+
+## Biblioteca personal opcional (v0.3.0)
+
+Vista propia de Aeroify: playlists, guardados, álbumes, artistas seguidos y podcasts; mosaico o lista, filtro de la página actual, paginación y enlaces a Spotify. No recibe ni descarga audio desde la Web API; el control remoto opcional usa el reproductor oficial. La biblioteca oficial no se modifica.
 
 1. Crea una app en https://developer.spotify.com/dashboard con acceso Web API y registra exactamente `com.systechno.aeroify://spotify-auth/callback` como Redirect URI.
 2. Autoriza la cuenta de prueba en Dashboard según el nivel de acceso de Spotify. El nivel personal tiene límites de usuarios y requisitos de cuenta; para ofrecerlo públicamente se necesita el acceso correspondiente de Spotify.
-3. En Aeroify, Biblioteca → Vincular Spotify, pega únicamente el **Client ID** (no el Client Secret). Autoriza las cuatro scopes de lectura en la página oficial.
+3. En Aeroify, Biblioteca → Vincular Spotify, pega únicamente el **Client ID** (no el Client Secret). Autoriza los permisos de lectura en la página oficial; el control Premium es una opción adicional y requiere reautorizar si ya vinculaste la cuenta.
 4. Selecciona una categoría. Toca una tarjeta para abrir su contenido en Spotify. El botón Desvincular borra la sesión local; para retirar la autorización también en Spotify usa https://www.spotify.com/account/apps/.
 
 Autenticación OAuth 2.0 Authorization Code + PKCE: estado aleatorio, verificador de un solo uso, TLS y token de renovación cifrado con Android Keystore. No hay servidor propio. La metadata consultada y las imágenes solo se conservan temporalmente en memoria. Los errores de autorización y límites se muestran sin solicitar contraseñas ni reenviar credenciales. La cuenta no se conecta automáticamente.
@@ -33,12 +39,12 @@ El editor visual de colores ahora incluye vista previa, muestras y deslizadores 
 ## Instalar el APK de prueba
 
 1. Abre GitHub → Actions → Android pilot APK → ejecución completada.
-2. Descarga el artefacto `Aeroify-0.2.0-test-APK`, extrae el APK e instálalo.
+2. Descarga el artefacto `Aeroify-0.3.0-test-APK`, extrae el APK e instálalo.
 3. Conserva las aplicaciones musicales oficiales. Abre Aeroify, toca **Conectar reproductores** y lee el aviso. Otorga acceso a notificaciones únicamente si aceptas ese permiso.
 4. Abre tu aplicación de música, reproduce una canción y vuelve a Aeroify. Selecciona la sesión si hay varias.
 5. Prueba los controles, ve a Studio y elige una imagen o personaliza el tema. En Temas puedes importar una paleta.
 
-El APK de depuración es para pruebas, no para publicar en Google Play. Cada compilación de CI puede usar una nueva firma de depuración, por lo que una actualización podría requerir desinstalar la anterior. Para distribución estable, usar una clave de publicación propia y conservarla fuera de GitHub.
+El APK de depuración es para pruebas, no para publicar en Google Play. Para distribución pública, verifica los términos y obtén el acceso de Spotify que corresponda; Aeroify no sustituye al servicio oficial. Cada compilación de CI puede usar una nueva firma de depuración, por lo que una actualización podría requerir desinstalar la anterior. Para distribución estable, usar una clave de publicación propia y conservarla fuera de GitHub.
 
 ## Compilación
 
