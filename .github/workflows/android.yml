@@ -45,14 +45,16 @@ jobs:
           mkdir -p /tmp/aeroify-tests
           javac -d /tmp/aeroify-tests app/src/main/java/com/systechno/aeroify/ThemeEngine.java tests/ThemeEngineTest.java
           java -cp /tmp/aeroify-tests com.systechno.aeroify.ThemeEngineTest
+      - name: Library parser tests
+        run: gradle --no-daemon :app:testDebugUnitTest
       - name: Assemble pilot
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-          cp app/build/outputs/apk/debug/app-debug.apk Aeroify-0.1.0-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Aeroify-0.2.0-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Aeroify-0.1.0-test-APK
-          path: Aeroify-0.1.0-debug.apk
+          name: Aeroify-0.2.0-test-APK
+          path: Aeroify-0.2.0-debug.apk
           if-no-files-found: error

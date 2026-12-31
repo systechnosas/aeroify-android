@@ -1,6 +1,6 @@
 # Aeroify Android
 
-**Piloto v0.1.0 · API 27+ (Android 8.1 o posterior).**
+**Piloto v0.2.0 · API 27+ (Android 8.1 o posterior).**
 
 Aeroify es una interfaz Android independiente para controlar las sesiones multimedia que exponen reproductores oficiales instalados en el dispositivo. No modifica las aplicaciones de origen, no solicita sus contraseñas, no distribuye música ni elimina anuncios, licencias o restricciones de suscripción. No requiere root.
 
@@ -17,10 +17,23 @@ Aeroify es una interfaz Android independiente para controlar las sesiones multim
 
 Aeroify no está afiliado a los proveedores mencionados ni a Spicetify. Su código fuente es MIT; las marcas y el catálogo pertenecen a sus respectivos titulares.
 
+## Biblioteca personal opcional (v0.2.0)
+
+Vista propia de Aeroify: playlists, guardados, álbumes, artistas seguidos y podcasts; mosaico o lista, filtro de la página actual, paginación y enlaces a Spotify. No reproduce ni descarga audio desde la Web API. La biblioteca oficial no se modifica.
+
+1. Crea una app en https://developer.spotify.com/dashboard con acceso Web API y registra exactamente `com.systechno.aeroify://spotify-auth/callback` como Redirect URI.
+2. Autoriza la cuenta de prueba en Dashboard según el nivel de acceso de Spotify. El nivel personal tiene límites de usuarios y requisitos de cuenta; para ofrecerlo públicamente se necesita el acceso correspondiente de Spotify.
+3. En Aeroify, Biblioteca → Vincular Spotify, pega únicamente el **Client ID** (no el Client Secret). Autoriza las cuatro scopes de lectura en la página oficial.
+4. Selecciona una categoría. Toca una tarjeta para abrir su contenido en Spotify. El botón Desvincular borra la sesión local; para retirar la autorización también en Spotify usa https://www.spotify.com/account/apps/.
+
+Autenticación OAuth 2.0 Authorization Code + PKCE: estado aleatorio, verificador de un solo uso, TLS y token de renovación cifrado con Android Keystore. No hay servidor propio. La metadata consultada y las imágenes solo se conservan temporalmente en memoria. Los errores de autorización y límites se muestran sin solicitar contraseñas ni reenviar credenciales. La cuenta no se conecta automáticamente.
+
+El editor visual de colores ahora incluye vista previa, muestras y deslizadores RGB; los campos de búsqueda, URL y paletas tienen estilo propio con foco visible.
+
 ## Instalar el APK de prueba
 
 1. Abre GitHub → Actions → Android pilot APK → ejecución completada.
-2. Descarga el artefacto `Aeroify-0.1.0-test-APK`, extrae el APK e instálalo.
+2. Descarga el artefacto `Aeroify-0.2.0-test-APK`, extrae el APK e instálalo.
 3. Conserva las aplicaciones musicales oficiales. Abre Aeroify, toca **Conectar reproductores** y lee el aviso. Otorga acceso a notificaciones únicamente si aceptas ese permiso.
 4. Abre tu aplicación de música, reproduce una canción y vuelve a Aeroify. Selecciona la sesión si hay varias.
 5. Prueba los controles, ve a Studio y elige una imagen o personaliza el tema. En Temas puedes importar una paleta.
@@ -46,11 +59,11 @@ javac -d /tmp/aeroify-tests app/src/main/java/com/systechno/aeroify/ThemeEngine.
 java -cp /tmp/aeroify-tests com.systechno.aeroify.ThemeEngineTest
 ```
 
-Ver `TESTING.md` para las pruebas de dispositivo pendientes.
+Además, CI ejecuta `gradle :app:testDebugUnitTest` para verificar el parser de biblioteca con datos ficticios. Ver `TESTING.md` para las pruebas de dispositivo pendientes.
 
 ## Privacidad
 
-El permiso de acceso a notificaciones permite al sistema exponer sesiones multimedia a Aeroify. No se inspecciona, registra ni transmite el contenido de las notificaciones. Los metadatos de la sesión se utilizan solo para representar el reproductor. Los colores, selección de sesión y fondos se guardan localmente en el dispositivo. Se hacen peticiones HTTPS a raw.githubusercontent.com únicamente cuando se elige explícitamente consultar el catálogo o importar una paleta remota. Revoca el acceso a notificaciones desde los ajustes de Android cuando quieras. No hay cuentas, anuncios, analítica ni servicios de seguimiento propios en el piloto.
+El permiso de acceso a notificaciones permite al sistema exponer sesiones multimedia a Aeroify. No se inspecciona, registra ni transmite el contenido de las notificaciones. Los metadatos de la sesión se utilizan solo para representar el reproductor. Los colores, selección de sesión y fondos se guardan localmente en el dispositivo. Se hacen peticiones HTTPS a raw.githubusercontent.com únicamente cuando se elige explícitamente consultar el catálogo o importar una paleta remota. Revoca el acceso a notificaciones desde los ajustes de Android cuando quieras. La biblioteca opcional solo contacta los endpoints y CDN oficiales de Spotify tras tu autorización. El token de renovación se cifra localmente con Android Keystore. No hay cuentas, anuncios, analítica ni servicios de seguimiento propios.
 
 ## Roadmap
 

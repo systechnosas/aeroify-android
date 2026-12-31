@@ -26,3 +26,14 @@
 
 ## Out of scope for 0.1
 Full catalog browser, altering the official app UI, standalone streaming or downloads, direct third-party extension execution, complete theme ZIP export, Play Store release.
+
+## v0.2.0 · Biblioteca de Spotify (prueba manual pendiente)
+
+- [ ] Abrir Biblioteca sin cuenta vinculada y comprobar que reproductor y Studio siguen disponibles.
+- [ ] Registrar la URI de redirección exacta y autorizar la cuenta de pruebas previamente admitida por Spotify.
+- [ ] Probar consentimiento denegado, Client ID inválido, sesión caducada y errores 403/429.
+- [ ] Visualizar cinco categorías, lista/mosaico, filtro local y paginación.
+- [ ] Abrir una tarjeta en Spotify. Confirmar que la reproducción sigue en la app oficial.
+- [ ] Desvincular y comprobar que se borra la sesión local; la biblioteca de Spotify no debe cambiar.
+- [ ] Probar las muestras de color, deslizadores RGB, vista previa, pegar paletas y URL con teclado.
+- [ ] Confirmar instalación en Redmi Note 13; el APK de depuración puede requerir reinstalar Aeroify si su firma cambió.

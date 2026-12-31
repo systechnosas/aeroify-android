@@ -9,8 +9,14 @@
         <package android:name="com.amazon.mp3"/>
     </queries>
     <application android:label="Aeroify" android:icon="@drawable/ic_aeroify" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.systechno.aeroify" android:host="spotify-auth" android:path="/callback"/>
+            </intent-filter>
         </activity>
         <service android:name=".MediaAccessService" android:label="Aeroify · controles multimedia" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
